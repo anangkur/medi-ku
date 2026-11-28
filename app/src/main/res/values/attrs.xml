@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Attributes for the vendored com.anangkur.mediku.widget.MaterialLoadingButton. -->
+    <declare-styleable name="MaterialLoadingButton">
+        <attr name="mlb_cornerRadius" format="dimension" />
+        <attr name="mlb_defaultColor" format="color" />
+        <attr name="mlb_textColor" format="color" />
+        <attr name="mlb_textButton" format="string" />
+    </declare-styleable>
+</resources>

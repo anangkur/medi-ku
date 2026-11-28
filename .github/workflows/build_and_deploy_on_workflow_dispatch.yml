@@ -1,0 +1,60 @@
+name: Build & Deploy on Workflow Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: Select Variant
+        required: true
+        default: 'debug'
+        type: choice
+        options:
+          - 'debug'
+          - 'release'
+      notes:
+        description: Enter release notes
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Map options
+        # Pinned to a commit SHA: third-party actions must not track a mutable branch.
+        uses: kanga333/variable-mapper@3681b75f5c6c00162721168fb91ab74925eaebcb
+        id: mapper
+        with:
+          key: ${{ inputs.variants }}
+          map: |
+            {
+              "debug": {
+                "build_type": "Debug"
+              },
+              "release": {
+                "build_type": "Release"
+              }
+            }
+          export_to: env
+      - name: Build
+        env:
+          BUILD_TYPE: ${{ env.build_type }}
+        run: ./gradlew --no-daemon --console=plain "assemble${BUILD_TYPE}"
+      - name: Deploy to Firebase App Distribution
+        uses: wzieba/Firebase-Distribution-Github-Action@bd494989dd4bec0343f78adee87fe66e48279ad6
+        with:
+          appId: ${{ secrets.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.CREDENTIAL_FILE_CONTENT }}
+          groups: testers
+          file: app/build/outputs/apk/${{ inputs.variants }}/app-${{ inputs.variants }}.apk

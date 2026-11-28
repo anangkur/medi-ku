@@ -1,0 +1,153 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-parcelize'
+apply plugin: 'com.google.devtools.ksp'
+
+// Firebase config is per-developer/per-project: only wire it in when the file is present.
+// Contributors supply their own app/google-services.json (see google-services.json.example).
+def googleServicesPresent = file('google-services.json').exists()
+if (googleServicesPresent) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
+// Google Sign-In reads R.string.default_web_client_id, which the plugin only generates when the
+// JSON carries a web OAuth client (client_type 3). Detect that so the app still compiles when the
+// contributor's Firebase project has no web client.
+def hasWebOauthClient = false
+if (googleServicesPresent) {
+    def gs = new groovy.json.JsonSlurper().parseText(file('google-services.json').text)
+    hasWebOauthClient = (gs.client ?: []).any { c -> (c.oauth_client ?: []).any { it.client_type == 3 } }
+}
+
+// newsapi.org key comes from local.properties (`news.api.key`) or the NEWS_API_KEY env var,
+// never from source. Blank when absent; Const.API_KEY fails loudly at the point of use.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def newsApiKey = (localProps.getProperty('news.api.key') ?: System.getenv('NEWS_API_KEY') ?: '')
+        .replace('\\', '\\\\').replace('"', '\\"')
+
+android {
+    namespace "com.anangkur.mediku"
+    buildFeatures {
+        buildConfig true
+        viewBinding true
+        resValues true
+    }
+    compileSdk 37
+    defaultConfig {
+        applicationId "com.anangkur.mediku"
+        minSdk 24
+        targetSdk 37
+        versionCode 32
+        versionName "v3.2"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "NEWS_API_KEY", "\"${newsApiKey}\""
+        // The google-services plugin generates this from the web OAuth client block; without it,
+        // supply a clearly-fake value so Google Sign-In compiles (it fails at runtime, as intended).
+        if (!hasWebOauthClient) {
+            resValue "string", "default_web_client_id", "000000000000-firebase-not-configured.apps.googleusercontent.com"
+        }
+    }
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlinxVersion"
+    implementation "androidx.appcompat:appcompat:$appCompatVersion"
+    implementation "androidx.cardview:cardview:$cardVersion"
+    implementation "androidx.recyclerview:recyclerview:$recyclerViewVersion"
+    implementation "androidx.constraintlayout:constraintlayout:$constraintLayoutVersion"
+    implementation "androidx.annotation:annotation:$androidXAnnotations"
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:$swipeRefreshVersion"
+
+    // Dependencies for Architecture Component
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:$lifecycleVersion"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycleVersion"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:$lifecycleVersion"
+    implementation "androidx.room:room-runtime:$roomVersion"
+    implementation "androidx.room:room-ktx:$roomVersion"
+    ksp "androidx.room:room-compiler:$roomVersion"
+
+    // Image loading
+    implementation "io.coil-kt:coil:$coilVersion"
+
+    // Dependencies for local unit tests
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.hamcrest:hamcrest-all:$hamcrestVersion"
+    testImplementation "org.mockito:mockito-core:$mockitoVersion"
+    testImplementation "androidx.arch.core:core-testing:$archLifecycleTestingVersion"
+    testImplementation "org.mockito.kotlin:mockito-kotlin:$mockitoKotlinVersion"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutineTestVersion"
+
+    // Android Testing Support Library's runner and rules
+    androidTestImplementation "androidx.test.ext:junit:$androidXTestExtJunitVersion"
+    androidTestImplementation "androidx.test:core:$androidXTestVersion"
+    androidTestImplementation "androidx.test:rules:$androidXTestVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$espressoVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-contrib:$espressoVersion"
+    androidTestImplementation "androidx.arch.core:core-testing:$archLifecycleTestingVersion"
+    androidTestImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "org.mockito:mockito-core:$mockitoVersion"
+    androidTestImplementation "org.mockito:mockito-android:$mockitoVersion"
+
+    // Dependencies for Idle Resource
+    implementation "androidx.test.espresso:espresso-idling-resource:$idleResourceVersion"
+
+    // retrofit
+    implementation "com.squareup.retrofit2:converter-gson:$retrofitVersion"
+    implementation "com.squareup.retrofit2:retrofit:$retrofitVersion"
+    implementation "com.squareup.okhttp3:okhttp:$okhttp3Version"
+    implementation "com.squareup.okhttp3:logging-interceptor:$okhttp3Version"
+
+    // layout
+    implementation "de.hdodenhof:circleimageview:$circleImageViewVersion"
+    implementation "com.github.esafirm:android-image-picker:$imagePickerVersion"
+    implementation "com.github.CanHub:Android-Image-Cropper:$imageCropperVersion"
+    implementation "com.applandeo:material-calendar-view:$materialCalendarVersion"
+    // The 4.x aggregator POM pulls a Compose artifact this app does not need; the view library is
+    // the same code and keeps the com.github.mikephil.charting classes the layouts reference.
+    implementation "com.github.PhilJay.MPAndroidChart:MPChartLib:$mpAndroidChartVersion"
+
+    // firebase
+    implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
+    implementation "com.google.firebase:firebase-analytics"
+    implementation "com.google.firebase:firebase-auth"
+    implementation "com.google.firebase:firebase-firestore"
+    implementation "com.google.firebase:firebase-messaging"
+    implementation "com.google.firebase:firebase-storage"
+    implementation "com.google.firebase:firebase-inappmessaging-display"
+    implementation "com.google.firebase:firebase-config"
+
+    // google
+    implementation "com.google.android.gms:play-services-auth:$googleAuthVersion"
+    implementation "com.google.android.material:material:$materialVersion"
+}
+// Exclude duplicate ListenableFuture (guava bundles it), and the obsolete Kotlin synthetics runtime
+// that material-calendar-view 1.9.2 still drags in (kotlin-parcelize-runtime provides the same classes).
+configurations.configureEach {
+    exclude group: "com.google.guava", module: "listenablefuture"
+    exclude group: "org.jetbrains.kotlin", module: "kotlin-android-extensions-runtime"
+}

@@ -1,0 +1,7 @@
+# Copy to local.properties (gitignored) and fill in your own values.
+# sdk.dir is required by Android Studio / Gradle; set it to your SDK location.
+sdk.dir=/path/to/Android/sdk
+
+# newsapi.org key used for the health-news feed (https://newsapi.org/register).
+# Leave empty if you do not use the news feature; the app reports a clear error when it is needed.
+news.api.key=
