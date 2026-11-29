@@ -73,8 +73,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          asset="mediku-${GITHUB_REF_NAME}.aab"
+          cp "$SIGNED_AAB" "$asset"
           gh release create "$GITHUB_REF_NAME" \
-            "$SIGNED_AAB#mediku-${GITHUB_REF_NAME}.aab" \
+            "$asset" \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
