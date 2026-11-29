@@ -40,8 +40,8 @@ android {
         applicationId "com.anangkur.mediku"
         minSdk 24
         targetSdk 37
-        versionCode 32
-        versionName "v3.2"
+        versionCode 33
+        versionName "v3.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "NEWS_API_KEY", "\"${newsApiKey}\""
         // The google-services plugin generates this from the web OAuth client block; without it,
