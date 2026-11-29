@@ -21,8 +21,8 @@ jobs:
 
       - name: Validate tag
         run: |
-          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Tag must match vX.Y.Z (for example v3.2.1)."
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Tag must match vX.Y or vX.Y.Z (for example v3.3)."
             exit 1
           fi
 
