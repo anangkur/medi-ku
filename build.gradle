@@ -57,7 +57,7 @@ ext {
     // 22.0.0 dropped the legacy com.google.android.gms.auth.api.signin.GoogleSignIn API this app is
     // built on (it only ships the One Tap SignInClient). 21.6.0 is the last release that still has it;
     // moving to Credential Manager is a feature rewrite, tracked separately.
-    googleAuthVersion = '21.6.0'
+    googleAuthVersion = '22.0.0'
     materialVersion = '1.14.0'
 }
 
